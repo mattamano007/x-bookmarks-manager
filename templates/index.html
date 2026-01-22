@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>X Bookmarks Manager</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="app">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h1>X Bookmarks</h1>
+                <span class="badge" id="total-count">0</span>
+            </div>
+
+            <div class="sidebar-section">
+                <button class="btn btn-primary" onclick="syncBookmarks()">
+                    <span class="icon">↻</span> Sync Bookmarks
+                </button>
+                <button class="btn btn-secondary" onclick="processBookmarks()">
+                    <span class="icon">🤖</span> AI Categorize
+                </button>
+            </div>
+
+            <div class="sidebar-section">
+                <h3>Categories</h3>
+                <div class="category-list" id="category-list">
+                    <!-- Categories loaded dynamically -->
+                </div>
+            </div>
+
+            <div class="sidebar-section auth-section">
+                <div id="auth-status">Checking...</div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Header -->
+            <header class="header">
+                <div class="search-container">
+                    <input
+                        type="text"
+                        id="search-input"
+                        placeholder="Search bookmarks..."
+                        onkeyup="handleSearch(event)"
+                    >
+                    <button class="btn btn-icon" onclick="performSearch()">
+                        <span>🔍</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Bookmarks Grid -->
+            <div class="bookmarks-container">
+                <div class="bookmarks-header">
+                    <h2 id="section-title">All Bookmarks</h2>
+                </div>
+
+                <div class="bookmarks-grid" id="bookmarks-grid">
+                    <!-- Bookmarks loaded dynamically -->
+                </div>
+
+                <div class="loading" id="loading" style="display: none;">
+                    <div class="spinner"></div>
+                    <span>Loading bookmarks...</span>
+                </div>
+
+                <div class="empty-state" id="empty-state" style="display: none;">
+                    <span class="empty-icon">📚</span>
+                    <h3>No bookmarks found</h3>
+                    <p>Sync your bookmarks from X to get started.</p>
+                </div>
+            </div>
+        </main>
+
+        <!-- Detail Panel (slides in) -->
+        <aside class="detail-panel" id="detail-panel">
+            <div class="detail-header">
+                <h2>Bookmark Details</h2>
+                <button class="btn btn-icon" onclick="closeDetailPanel()">✕</button>
+            </div>
+            <div class="detail-content" id="detail-content">
+                <!-- Detail content loaded dynamically -->
+            </div>
+        </aside>
+    </div>
+
+    <!-- Help button to restart tour -->
+    <button class="help-button" onclick="startOnboarding()" title="Start tour">?</button>
+
+    <!-- Toast notifications -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- Modal -->
+    <div class="modal" id="modal" style="display: none;">
+        <div class="modal-content" id="modal-content">
+            <!-- Modal content -->
+        </div>
+    </div>
+
+    <!-- Onboarding Overlay -->
+    <div class="onboarding-overlay" id="onboarding-overlay" style="display: none;">
+        <div class="onboarding-backdrop"></div>
+        <div class="onboarding-tooltip" id="onboarding-tooltip">
+            <div class="onboarding-header">
+                <span class="onboarding-step" id="onboarding-step">1/5</span>
+                <button class="onboarding-skip" onclick="skipOnboarding()">Skip tour</button>
+            </div>
+            <div class="onboarding-content">
+                <h3 id="onboarding-title">Welcome!</h3>
+                <p id="onboarding-text">Let's get you started.</p>
+            </div>
+            <div class="onboarding-footer">
+                <button class="btn btn-secondary onboarding-prev" id="onboarding-prev" onclick="prevOnboardingStep()">Back</button>
+                <button class="btn btn-primary onboarding-next" id="onboarding-next" onclick="nextOnboardingStep()">Next</button>
+            </div>
+            <div class="onboarding-arrow" id="onboarding-arrow"></div>
+        </div>
+    </div>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
