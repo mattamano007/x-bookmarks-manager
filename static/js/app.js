@@ -403,15 +403,194 @@ async function checkAuthStatus() {
             statusEl.className = 'disconnected';
             statusEl.innerHTML = `
                 <strong>Not Connected</strong><br>
-                <a href="#" onclick="startAuth()">Connect X Account</a>
+                <a href="#" onclick="openXSetup()">Connect X Account</a>
             `;
         }
     } catch (error) {
         statusEl.className = 'disconnected';
         statusEl.innerHTML = `
             <strong>Connection Error</strong><br>
-            <a href="#" onclick="startAuth()">Connect X Account</a>
+            <a href="#" onclick="openXSetup()">Connect X Account</a>
         `;
+    }
+}
+
+// Open X API Setup Modal
+function openXSetup() {
+    const modal = document.getElementById('modal');
+    const content = document.getElementById('modal-content');
+
+    content.innerHTML = `
+        <div class="modal-header">
+            <h2>Connect X Account</h2>
+            <button class="btn btn-icon" onclick="closeModal()">✕</button>
+        </div>
+        <div class="x-setup-container">
+            <p class="setup-intro">
+                To sync your X bookmarks, you need API credentials from the X Developer Portal.
+            </p>
+
+            <a href="https://developer.x.com/en/portal/projects-and-apps" target="_blank" class="developer-portal-link">
+                <span class="link-icon">🔗</span>
+                Open X Developer Portal
+                <span class="external-icon">↗</span>
+            </a>
+
+            <div class="api-keys-section">
+                <h3>Required API Keys</h3>
+                <p class="section-hint">You'll need to create a project and app in the Developer Portal to get these keys.</p>
+
+                <div class="api-key-item">
+                    <div class="api-key-header">
+                        <span class="api-key-number">1</span>
+                        <div class="api-key-info">
+                            <div class="api-key-name">Client ID</div>
+                            <div class="api-key-description">Found in your app's "Keys and tokens" section under OAuth 2.0</div>
+                        </div>
+                    </div>
+                    <div class="input-with-toggle">
+                        <input type="text" id="setup-client-id" placeholder="Enter Client ID">
+                    </div>
+                </div>
+
+                <div class="api-key-item">
+                    <div class="api-key-header">
+                        <span class="api-key-number">2</span>
+                        <div class="api-key-info">
+                            <div class="api-key-name">Client Secret</div>
+                            <div class="api-key-description">Generated alongside Client ID in OAuth 2.0 settings</div>
+                        </div>
+                    </div>
+                    <div class="input-with-toggle">
+                        <input type="password" id="setup-client-secret" placeholder="Enter Client Secret">
+                        <button type="button" class="toggle-visibility" onclick="toggleVisibility('setup-client-secret')">Show</button>
+                    </div>
+                </div>
+
+                <div class="api-key-item">
+                    <div class="api-key-header">
+                        <span class="api-key-number">3</span>
+                        <div class="api-key-info">
+                            <div class="api-key-name">Bearer Token</div>
+                            <div class="api-key-description">Found in "Keys and tokens" → "Bearer Token"</div>
+                        </div>
+                    </div>
+                    <div class="input-with-toggle">
+                        <input type="password" id="setup-bearer-token" placeholder="Enter Bearer Token">
+                        <button type="button" class="toggle-visibility" onclick="toggleVisibility('setup-bearer-token')">Show</button>
+                    </div>
+                </div>
+
+                <div class="api-key-item">
+                    <div class="api-key-header">
+                        <span class="api-key-number">4</span>
+                        <div class="api-key-info">
+                            <div class="api-key-name">Access Token</div>
+                            <div class="api-key-description">Generate in "Keys and tokens" → "Authentication Tokens" with Read permissions</div>
+                        </div>
+                    </div>
+                    <div class="input-with-toggle">
+                        <input type="password" id="setup-access-token" placeholder="Enter Access Token">
+                        <button type="button" class="toggle-visibility" onclick="toggleVisibility('setup-access-token')">Show</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="setup-actions">
+                <button class="btn btn-secondary" onclick="testXSetupConnection()">
+                    Test Connection
+                </button>
+                <button class="btn btn-primary" onclick="saveXSetup()">
+                    Save & Connect
+                </button>
+            </div>
+            <div class="connection-test-result" id="setup-test-result"></div>
+        </div>
+    `;
+
+    modal.style.display = 'flex';
+    loadExistingXSettings();
+}
+
+// Load existing X settings into setup form
+async function loadExistingXSettings() {
+    try {
+        const data = await api('/settings');
+        const settings = data.settings;
+
+        if (settings.X_CLIENT_ID?.has_value) {
+            document.getElementById('setup-client-id').placeholder = settings.X_CLIENT_ID.masked;
+        }
+        if (settings.X_CLIENT_SECRET?.has_value) {
+            document.getElementById('setup-client-secret').placeholder = settings.X_CLIENT_SECRET.masked;
+        }
+        if (settings.X_BEARER_TOKEN?.has_value) {
+            document.getElementById('setup-bearer-token').placeholder = settings.X_BEARER_TOKEN.masked;
+        }
+        if (settings.X_ACCESS_TOKEN?.has_value) {
+            document.getElementById('setup-access-token').placeholder = settings.X_ACCESS_TOKEN.masked;
+        }
+    } catch (error) {
+        console.error('Failed to load existing settings:', error);
+    }
+}
+
+// Test X connection from setup modal
+async function testXSetupConnection() {
+    const resultEl = document.getElementById('setup-test-result');
+    const bearerToken = document.getElementById('setup-bearer-token').value.trim();
+
+    resultEl.className = 'connection-test-result';
+    resultEl.textContent = 'Testing connection...';
+
+    try {
+        const body = bearerToken ? { X_BEARER_TOKEN: bearerToken } : {};
+        const result = await api('/settings/test/x', {
+            method: 'POST',
+            body: JSON.stringify(body)
+        });
+
+        if (result.success) {
+            resultEl.className = 'connection-test-result success';
+            resultEl.innerHTML = `<span class="status-icon">✓</span> Connected as @${result.username}`;
+        } else {
+            resultEl.className = 'connection-test-result error';
+            resultEl.innerHTML = `<span class="status-icon">✗</span> ${result.error}`;
+        }
+    } catch (error) {
+        resultEl.className = 'connection-test-result error';
+        resultEl.innerHTML = `<span class="status-icon">✗</span> ${error.message}`;
+    }
+}
+
+// Save X setup credentials
+async function saveXSetup() {
+    const clientId = document.getElementById('setup-client-id').value.trim();
+    const clientSecret = document.getElementById('setup-client-secret').value.trim();
+    const bearerToken = document.getElementById('setup-bearer-token').value.trim();
+    const accessToken = document.getElementById('setup-access-token').value.trim();
+
+    const updates = {};
+    if (clientId) updates.X_CLIENT_ID = clientId;
+    if (clientSecret) updates.X_CLIENT_SECRET = clientSecret;
+    if (bearerToken) updates.X_BEARER_TOKEN = bearerToken;
+    if (accessToken) updates.X_ACCESS_TOKEN = accessToken;
+
+    if (Object.keys(updates).length === 0) {
+        showToast('Please enter at least one API key', 'info');
+        return;
+    }
+
+    try {
+        await api('/settings', {
+            method: 'PATCH',
+            body: JSON.stringify(updates)
+        });
+        showToast('X API credentials saved successfully', 'success');
+        closeModal();
+        checkAuthStatus();
+    } catch (error) {
+        showToast('Failed to save: ' + error.message, 'error');
     }
 }
 

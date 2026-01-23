@@ -22,6 +22,7 @@ SETTINGS_KEYS = [
     "X_CLIENT_ID",
     "X_CLIENT_SECRET",
     "X_BEARER_TOKEN",
+    "X_ACCESS_TOKEN",
     "OPENAI_API_KEY"
 ]
 
@@ -31,6 +32,7 @@ class SettingsUpdate(BaseModel):
     X_CLIENT_ID: Optional[str] = None
     X_CLIENT_SECRET: Optional[str] = None
     X_BEARER_TOKEN: Optional[str] = None
+    X_ACCESS_TOKEN: Optional[str] = None
     OPENAI_API_KEY: Optional[str] = None
 
 
