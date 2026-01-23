@@ -734,5 +734,316 @@ function formatDate(dateStr) {
     }
 }
 
+// Connection state
+let connectionState = {
+    x: { configured: false, connected: false, username: null },
+    openai: { configured: false, connected: false }
+};
+
+// Open Connections Modal
+async function openSettingsModal() {
+    const modal = document.getElementById('modal');
+    const content = document.getElementById('modal-content');
+
+    content.innerHTML = `
+        <div class="modal-header">
+            <h2>Connections</h2>
+            <button class="btn btn-icon" onclick="closeModal()">✕</button>
+        </div>
+        <div class="connections-list">
+            <!-- X Connection Card -->
+            <div class="connection-card" id="x-connection-card">
+                <div class="connection-header">
+                    <div class="connection-info">
+                        <span class="connection-icon">𝕏</span>
+                        <div>
+                            <div class="connection-name">X Account</div>
+                            <div class="connection-status" id="x-status">Checking...</div>
+                        </div>
+                    </div>
+                    <button class="btn btn-secondary btn-sm" onclick="toggleConnectionForm('x')" id="x-toggle-btn">
+                        Configure
+                    </button>
+                </div>
+                <div class="connection-form" id="x-form" style="display: none;">
+                    <p class="connection-help">
+                        To connect your X account, you need API credentials from the
+                        <a href="https://developer.x.com/en/portal/projects-and-apps" target="_blank">X Developer Portal</a>.
+                    </p>
+                    <details class="setup-guide">
+                        <summary>Setup instructions</summary>
+                        <ol>
+                            <li>Go to the <a href="https://developer.x.com/en/portal/projects-and-apps" target="_blank">X Developer Portal</a></li>
+                            <li>Create a new project and app</li>
+                            <li>In your app settings, generate a Bearer Token</li>
+                            <li>Copy and paste it below</li>
+                        </ol>
+                    </details>
+                    <div class="form-field">
+                        <label>Bearer Token <span class="required">*</span></label>
+                        <div class="input-with-toggle">
+                            <input type="password" id="x-bearer-token" placeholder="Enter your Bearer Token">
+                            <button type="button" class="toggle-visibility" onclick="toggleVisibility('x-bearer-token')">Show</button>
+                        </div>
+                        <span class="field-hint">Required for syncing bookmarks</span>
+                    </div>
+                    <details class="advanced-settings">
+                        <summary>OAuth credentials (optional)</summary>
+                        <p class="connection-help">Only needed if you want to use OAuth login flow.</p>
+                        <div class="form-field">
+                            <label>Client ID</label>
+                            <div class="input-with-toggle">
+                                <input type="text" id="x-client-id" placeholder="Enter Client ID">
+                            </div>
+                        </div>
+                        <div class="form-field">
+                            <label>Client Secret</label>
+                            <div class="input-with-toggle">
+                                <input type="password" id="x-client-secret" placeholder="Enter Client Secret">
+                                <button type="button" class="toggle-visibility" onclick="toggleVisibility('x-client-secret')">Show</button>
+                            </div>
+                        </div>
+                    </details>
+                    <div class="connection-actions">
+                        <button class="btn btn-secondary" onclick="testXConnection()">
+                            <span id="x-test-icon">Test Connection</span>
+                        </button>
+                        <button class="btn btn-primary" onclick="saveXSettings()">Save</button>
+                    </div>
+                    <div class="connection-test-result" id="x-test-result"></div>
+                </div>
+            </div>
+
+            <!-- OpenAI Connection Card -->
+            <div class="connection-card" id="openai-connection-card">
+                <div class="connection-header">
+                    <div class="connection-info">
+                        <span class="connection-icon">◇</span>
+                        <div>
+                            <div class="connection-name">OpenAI</div>
+                            <div class="connection-status" id="openai-status">Checking...</div>
+                        </div>
+                    </div>
+                    <button class="btn btn-secondary btn-sm" onclick="toggleConnectionForm('openai')" id="openai-toggle-btn">
+                        Configure
+                    </button>
+                </div>
+                <div class="connection-form" id="openai-form" style="display: none;">
+                    <p class="connection-help">
+                        Required for AI-powered categorization. Get your API key from
+                        <a href="https://platform.openai.com/api-keys" target="_blank">OpenAI</a>.
+                    </p>
+                    <div class="form-field">
+                        <label>API Key</label>
+                        <div class="input-with-toggle">
+                            <input type="password" id="openai-api-key" placeholder="sk-...">
+                            <button type="button" class="toggle-visibility" onclick="toggleVisibility('openai-api-key')">Show</button>
+                        </div>
+                    </div>
+                    <div class="connection-actions">
+                        <button class="btn btn-secondary" onclick="testOpenAIConnection()">
+                            <span id="openai-test-icon">Test Connection</span>
+                        </button>
+                        <button class="btn btn-primary" onclick="saveOpenAISettings()">Save</button>
+                    </div>
+                    <div class="connection-test-result" id="openai-test-result"></div>
+                </div>
+            </div>
+        </div>
+    `;
+
+    modal.style.display = 'flex';
+    await loadConnectionStatus();
+}
+
+async function loadConnectionStatus() {
+    try {
+        const data = await api('/settings');
+        const settings = data.settings;
+
+        // Update X status
+        const xStatus = document.getElementById('x-status');
+        const xCard = document.getElementById('x-connection-card');
+        const xToggle = document.getElementById('x-toggle-btn');
+
+        if (data.x_configured) {
+            xStatus.textContent = 'Configured';
+            xStatus.className = 'connection-status configured';
+            xCard.classList.add('configured');
+            xToggle.textContent = 'Edit';
+
+            // Set placeholder with masked value
+            if (settings.X_BEARER_TOKEN?.has_value) {
+                document.getElementById('x-bearer-token').placeholder = settings.X_BEARER_TOKEN.masked;
+            }
+            if (settings.X_CLIENT_ID?.has_value) {
+                document.getElementById('x-client-id').placeholder = settings.X_CLIENT_ID.masked;
+            }
+            if (settings.X_CLIENT_SECRET?.has_value) {
+                document.getElementById('x-client-secret').placeholder = settings.X_CLIENT_SECRET.masked;
+            }
+        } else {
+            xStatus.textContent = 'Not configured';
+            xStatus.className = 'connection-status not-configured';
+            xToggle.textContent = 'Configure';
+        }
+
+        // Update OpenAI status
+        const openaiStatus = document.getElementById('openai-status');
+        const openaiCard = document.getElementById('openai-connection-card');
+        const openaiToggle = document.getElementById('openai-toggle-btn');
+
+        if (data.openai_configured) {
+            openaiStatus.textContent = 'Configured';
+            openaiStatus.className = 'connection-status configured';
+            openaiCard.classList.add('configured');
+            openaiToggle.textContent = 'Edit';
+
+            if (settings.OPENAI_API_KEY?.has_value) {
+                document.getElementById('openai-api-key').placeholder = settings.OPENAI_API_KEY.masked;
+            }
+        } else {
+            openaiStatus.textContent = 'Not configured';
+            openaiStatus.className = 'connection-status not-configured';
+            openaiToggle.textContent = 'Configure';
+        }
+
+    } catch (error) {
+        console.error('Failed to load connection status:', error);
+    }
+}
+
+function toggleConnectionForm(type) {
+    const form = document.getElementById(`${type}-form`);
+    const isVisible = form.style.display !== 'none';
+    form.style.display = isVisible ? 'none' : 'block';
+}
+
+function toggleVisibility(inputId) {
+    const input = document.getElementById(inputId);
+    const button = input.nextElementSibling;
+    if (input.type === 'password') {
+        input.type = 'text';
+        button.textContent = 'Hide';
+    } else {
+        input.type = 'password';
+        button.textContent = 'Show';
+    }
+}
+
+async function testXConnection() {
+    const resultEl = document.getElementById('x-test-result');
+    const btnIcon = document.getElementById('x-test-icon');
+    const bearerToken = document.getElementById('x-bearer-token').value.trim();
+
+    btnIcon.textContent = 'Testing...';
+    resultEl.className = 'connection-test-result';
+    resultEl.textContent = '';
+
+    try {
+        const body = bearerToken ? { X_BEARER_TOKEN: bearerToken } : {};
+        const result = await api('/settings/test/x', {
+            method: 'POST',
+            body: JSON.stringify(body)
+        });
+
+        if (result.success) {
+            resultEl.className = 'connection-test-result success';
+            resultEl.innerHTML = `<span class="status-icon">✓</span> Connected as @${result.username}`;
+        } else {
+            resultEl.className = 'connection-test-result error';
+            resultEl.innerHTML = `<span class="status-icon">✗</span> ${result.error}`;
+        }
+    } catch (error) {
+        resultEl.className = 'connection-test-result error';
+        resultEl.innerHTML = `<span class="status-icon">✗</span> ${error.message}`;
+    }
+
+    btnIcon.textContent = 'Test Connection';
+}
+
+async function testOpenAIConnection() {
+    const resultEl = document.getElementById('openai-test-result');
+    const btnIcon = document.getElementById('openai-test-icon');
+    const apiKey = document.getElementById('openai-api-key').value.trim();
+
+    btnIcon.textContent = 'Testing...';
+    resultEl.className = 'connection-test-result';
+    resultEl.textContent = '';
+
+    try {
+        const body = apiKey ? { OPENAI_API_KEY: apiKey } : {};
+        const result = await api('/settings/test/openai', {
+            method: 'POST',
+            body: JSON.stringify(body)
+        });
+
+        if (result.success) {
+            resultEl.className = 'connection-test-result success';
+            resultEl.innerHTML = `<span class="status-icon">✓</span> Connected to OpenAI`;
+        } else {
+            resultEl.className = 'connection-test-result error';
+            resultEl.innerHTML = `<span class="status-icon">✗</span> ${result.error}`;
+        }
+    } catch (error) {
+        resultEl.className = 'connection-test-result error';
+        resultEl.innerHTML = `<span class="status-icon">✗</span> ${error.message}`;
+    }
+
+    btnIcon.textContent = 'Test Connection';
+}
+
+async function saveXSettings() {
+    const bearerToken = document.getElementById('x-bearer-token').value.trim();
+    const clientId = document.getElementById('x-client-id').value.trim();
+    const clientSecret = document.getElementById('x-client-secret').value.trim();
+
+    const updates = {};
+    if (bearerToken) updates.X_BEARER_TOKEN = bearerToken;
+    if (clientId) updates.X_CLIENT_ID = clientId;
+    if (clientSecret) updates.X_CLIENT_SECRET = clientSecret;
+
+    if (Object.keys(updates).length === 0) {
+        showToast('Enter at least a Bearer Token', 'info');
+        return;
+    }
+
+    try {
+        await api('/settings', {
+            method: 'PATCH',
+            body: JSON.stringify(updates)
+        });
+        showToast('X credentials saved', 'success');
+        await loadConnectionStatus();
+        checkAuthStatus();
+    } catch (error) {
+        showToast('Failed to save: ' + error.message, 'error');
+    }
+}
+
+async function saveOpenAISettings() {
+    const apiKey = document.getElementById('openai-api-key').value.trim();
+
+    if (!apiKey) {
+        showToast('Enter an API key', 'info');
+        return;
+    }
+
+    try {
+        await api('/settings', {
+            method: 'PATCH',
+            body: JSON.stringify({ OPENAI_API_KEY: apiKey })
+        });
+        showToast('OpenAI key saved', 'success');
+        await loadConnectionStatus();
+    } catch (error) {
+        showToast('Failed to save: ' + error.message, 'error');
+    }
+}
+
+function closeModal() {
+    document.getElementById('modal').style.display = 'none';
+}
+
 // Initialize on load
 document.addEventListener('DOMContentLoaded', init);

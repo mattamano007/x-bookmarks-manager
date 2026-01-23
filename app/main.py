@@ -13,7 +13,7 @@ from fastapi.responses import HTMLResponse
 from pathlib import Path
 
 from .database import init_db
-from .routes import bookmarks, categories, auth
+from .routes import bookmarks, categories, auth, settings
 
 # Load environment variables
 load_dotenv()
@@ -63,6 +63,7 @@ templates = Jinja2Templates(directory=TEMPLATES_DIR)
 app.include_router(auth.router)
 app.include_router(bookmarks.router)
 app.include_router(categories.router)
+app.include_router(settings.router)
 
 
 @app.get("/", response_class=HTMLResponse)

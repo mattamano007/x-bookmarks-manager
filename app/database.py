@@ -175,6 +175,15 @@ async def init_db():
                 (name, desc, color, icon)
             )
 
+        # Settings table
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS settings (
+                key TEXT PRIMARY KEY,
+                value TEXT,
+                updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+
         # Create indexes for better performance
         await db.execute("CREATE INDEX IF NOT EXISTS idx_bookmarks_category ON bookmarks(category)")
         await db.execute("CREATE INDEX IF NOT EXISTS idx_bookmarks_created ON bookmarks(created_at)")
