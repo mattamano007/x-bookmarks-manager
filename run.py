@@ -10,8 +10,10 @@ from dotenv import load_dotenv
 load_dotenv()
 
 if __name__ == "__main__":
-    host = os.getenv("HOST", "127.0.0.1")
+    # Use 0.0.0.0 for cloud deployment, 127.0.0.1 for local
+    host = os.getenv("HOST", "0.0.0.0")
     port = int(os.getenv("PORT", "8000"))
+    is_production = os.getenv("RAILWAY_ENVIRONMENT") or os.getenv("RENDER")
 
     print(f"""
 ╔══════════════════════════════════════════════════════════════╗
@@ -35,5 +37,5 @@ if __name__ == "__main__":
         "app.main:app",
         host=host,
         port=port,
-        reload=True
+        reload=not is_production
     )
