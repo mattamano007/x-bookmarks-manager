@@ -208,12 +208,39 @@ async function init() {
         loadCategories(),
         loadBookmarks(),
         loadStats(),
-        checkAuthStatus()
+        checkAuthStatus(),
+        checkUserSession()
     ]);
 
     // Show onboarding for first-time users
     if (shouldShowOnboarding()) {
         setTimeout(() => startOnboarding(), 500);
+    }
+}
+
+// Check user session
+async function checkUserSession() {
+    try {
+        const response = await fetch('/api/user/session');
+        const data = await response.json();
+        if (data.authenticated) {
+            document.getElementById('user-email').textContent = data.username;
+        } else {
+            window.location.href = '/login';
+        }
+    } catch (error) {
+        console.error('Session check failed:', error);
+    }
+}
+
+// Logout
+async function logout() {
+    try {
+        await fetch('/api/user/logout', { method: 'POST' });
+        window.location.href = '/login';
+    } catch (error) {
+        console.error('Logout failed:', error);
+        window.location.href = '/login';
     }
 }
 

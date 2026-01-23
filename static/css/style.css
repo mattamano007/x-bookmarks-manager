@@ -217,6 +217,27 @@ body {
     margin-top: auto;
 }
 
+/* User Section */
+.user-section {
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+}
+
+.user-info {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.user-email {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 #auth-status {
     font-size: 0.875rem;
     padding: 0.5rem;

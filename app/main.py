@@ -4,16 +4,17 @@ X Bookmarks Manager - Main FastAPI Application
 
 import os
 from contextlib import asynccontextmanager
+from typing import Optional
 from dotenv import load_dotenv
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Cookie
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from pathlib import Path
 
 from .database import init_db
-from .routes import bookmarks, categories, auth, settings
+from .routes import bookmarks, categories, auth, settings, login
 
 # Load environment variables
 load_dotenv()
@@ -60,15 +61,28 @@ app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 templates = Jinja2Templates(directory=TEMPLATES_DIR)
 
 # Include routers
+app.include_router(login.router)
 app.include_router(auth.router)
 app.include_router(bookmarks.router)
 app.include_router(categories.router)
 app.include_router(settings.router)
 
 
+@app.get("/login", response_class=HTMLResponse)
+async def login_page(request: Request, session_token: Optional[str] = Cookie(None)):
+    """Serve the login page."""
+    # If already logged in, redirect to dashboard
+    if session_token and login.is_valid_session(session_token):
+        return RedirectResponse(url="/", status_code=302)
+    return templates.TemplateResponse("login.html", {"request": request})
+
+
 @app.get("/", response_class=HTMLResponse)
-async def dashboard(request: Request):
+async def dashboard(request: Request, session_token: Optional[str] = Cookie(None)):
     """Serve the main dashboard."""
+    # Check if user is authenticated
+    if not session_token or not login.is_valid_session(session_token):
+        return RedirectResponse(url="/login", status_code=302)
     return templates.TemplateResponse("index.html", {"request": request})
 
 
