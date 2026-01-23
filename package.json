@@ -1,0 +1,13 @@
+{
+  "name": "x-bookmarks-manager",
+  "version": "1.0.0",
+  "description": "Manage and categorize your X/Twitter bookmarks with AI",
+  "scripts": {
+    "dev": "source venv/bin/activate && python run.py",
+    "start": "source venv/bin/activate && python run.py",
+    "install:python": "python3 -m venv venv && source venv/bin/activate && pip install -r requirements.txt"
+  },
+  "keywords": ["x", "twitter", "bookmarks", "ai"],
+  "author": "",
+  "license": "MIT"
+}
